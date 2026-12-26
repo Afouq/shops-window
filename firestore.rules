@@ -27,7 +27,7 @@ service cloud.firestore {
     }
     // بيانات المحل المسموحة
     function shopFields(d) {
-      return d.keys().hasOnly(['email', 'transfer', 'logo', 'c1', 'c2', 'c3', 'vac', 'vacFrom', 'vacTo', 'vacMsg', 'vacFromTs', 'vacToTs', 'name', 'handle', 'about', 'bio', 'emails', 'mute', 'custom', 'prefix', 'hidden', 'created'])
+      return d.keys().hasOnly(['email', 'transfer', 'logo', 'c1', 'c2', 'c3', 'vac', 'vacFrom', 'vacTo', 'vacMsg', 'vacFromTs', 'vacToTs', 'name', 'handle', 'about', 'bio', 'emails', 'mute', 'igReceipt', 'custom', 'prefix', 'hidden', 'created'])
         && (!('emails' in d) || (d.emails is list && d.emails.size() <= 4))
         && (!('mute' in d) || (d.mute is list && d.mute.size() <= 5))
         && (!('name' in d) || (d.name is string && d.name.size() <= 40))
@@ -35,6 +35,7 @@ service cloud.firestore {
         && (!('about' in d) || (d.about is string && d.about.size() <= 100))
         && (!('bio' in d) || (d.bio is list && d.bio.size() <= 4))
         && (!('hidden' in d) || d.hidden is bool)
+        && (!('igReceipt' in d) || d.igReceipt is bool)
         && (!('vac' in d) || d.vac is bool)
         && (!('vacMsg' in d) || (d.vacMsg is string && d.vacMsg.size() <= 200))
         && (!('vacFrom' in d) || (d.vacFrom is string && d.vacFrom.size() <= 10))
@@ -57,6 +58,11 @@ service cloud.firestore {
       return exists(p) && get(p).data.get('vac', false) == true
         && get(p).data.get('vacToTs', null) is timestamp && request.time < get(p).data.vacToTs
         && (!(get(p).data.get('vacFromTs', null) is timestamp) || request.time >= get(p).data.vacFromTs);
+    }
+    // البائعة مفعلة إرسال الإيصال في انستجرام لمحلها؟
+    function igReceiptOn(shop) {
+      let p = /databases/$(database)/documents/shops/$(shop);
+      return exists(p) && get(p).data.get('igReceipt', false) == true;
     }
     // كود الخصم صالح الحين؟
     function couponOk(c) {
@@ -198,13 +204,16 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
         && request.resource.data.phone is string
         && request.resource.data.phone.matches('^[+]968[0-9]{8}$')
-        && request.resource.data.pay == 'transfer'
+        && request.resource.data.pay in ['transfer', 'instagram']
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 40
         && request.resource.data.total is number
         && request.resource.data.status == 'new'
         && request.resource.data.createdAt == request.time
-        && request.resource.data.receipt is string && request.resource.data.receipt.size() < 900000;
+        // الإيصال مرفوع، أو يرسل في انستجرام لو البائعة مفعلة هذا الخيار
+        && ((request.resource.data.pay == 'transfer' && request.resource.data.receipt is string && request.resource.data.receipt.size() < 900000)
+            || (request.resource.data.pay == 'instagram' && igReceiptOn(request.resource.data.shop)
+                && (!('receipt' in request.resource.data) || request.resource.data.receipt == null)));
       allow read: if canManage(resource.data.shop) || collabSeller(resource.data.shop)
         || (signedIn() && 'uid' in resource.data && resource.data.uid == request.auth.uid);
       // البائع يغيّر حالة الطلب ووقت الجاهزية بس

@@ -99,6 +99,7 @@ function openShop(sid) {
     $('seGet').checked = !mute.includes((v.email || '').toLowerCase());
     $('seMore').innerHTML = ''; savedExtra.forEach(e => addEmailBox(e, !mute.includes(e)));
     $('seHint').textContent = sid === 'collab' ? 'اللي عليه صح «توصله الطلبات» يوصله إيميل بكل طلب تعاون جديد.' : 'كل إيميل هنا يقدر يدخل لوحة هذا المحل (بيانات المحل والمنيو والطلبات). واللي عليه صح «توصله الطلبات» يوصله إيميل بكل طلب جديد.';
+    $('sIg').checked = v.igReceipt === true; $('igWrap').hidden = sid === 'collab';
     $('sName').value = v.name || s.name; $('sHandle').value = v.handle || s.handle || ''; $('sAbout').value = typeof v.about === 'string' ? v.about : (s.about || ''); $('sBio').value = (Array.isArray(v.bio) ? v.bio : (s.bio || [])).join('\n');
     $('emailWarn').hidden = validEmail(v.email);
     const t = s.theme || {}, hex = c => /^#[0-9a-fA-F]{6}$/.test(c || '');
@@ -181,7 +182,7 @@ function openShop(sid) {
     if (!name) return $('smsg').textContent = 'اكتبي اسم المحل.';
     if (handle && !/^[A-Za-z0-9._]+$/.test(handle)) return $('smsg').textContent = 'حساب انستجرام فيه حروف إنجليزية وأرقام ونقطة و _ بس.';
     try {
-      await F.setDoc(F.doc(db, 'shops', sid), { email, transfer, logo: logoData, c1: $('sc1').value, c2: $('sc2').value, c3: $('sc3').value, name, handle, about, bio, emails: extra, mute }, { merge: true });
+      await F.setDoc(F.doc(db, 'shops', sid), { email, transfer, logo: logoData, c1: $('sc1').value, c2: $('sc2').value, c3: $('sc3').value, name, handle, about, bio, emails: extra, mute, igReceipt: sid !== 'collab' && $('sIg').checked && !!(handle || s.handle) }, { merge: true });
       const note = sid === 'collab' ? '' : await syncAccess(sid, savedExtra, extra);
       $('smsg').textContent = 'انحفظ ✓' + note;
     }

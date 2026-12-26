@@ -300,8 +300,11 @@ function drawCheckout(sid) {
     <label class="f" for="cPhone">رقم الهاتف</label>
     <div class="tel"><span>+968</span><input type="tel" id="cPhone" inputmode="numeric" maxlength="8" minlength="8" pattern="[0-9]{8}" placeholder="9XXXXXXX" required autocomplete="tel-national" value="${esc((profile?.phone || '').replace('+968', ''))}"></div>
     <label class="f">طريقة الدفع</label>
-    <div class="box">تحويل على رقم المحل، وترفع صورة الإيصال هنا.</div>
-    <input type="hidden" name="pay" value="transfer">
+    ${conf(sid).igReceipt === true && shops.find(x => x.id === sid)?.url ? `<div class="pay">
+      <label><input type="radio" name="pay" value="transfer" checked><span>تحويل على رقم المحل وأرفع صورة الإيصال هنا</span></label>
+      <label><input type="radio" name="pay" value="instagram"><span>تحويل وأرسل الإيصال لحساب المحل في انستجرام</span></label>
+    </div>` : `<div class="box">تحويل على رقم المحل، وترفع صورة الإيصال هنا.</div>
+    <input type="hidden" name="pay" value="transfer">`}
     <label class="f" for="cCode">كود الخصم (اختياري)</label>
     <div class="row" style="display:flex;gap:8px"><input type="text" id="cCode" dir="ltr" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button type="button" data-coupon="${sid}" style="min-height:46px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font:700 16px Tajawal,sans-serif;cursor:pointer">طبّق</button></div>
     <p class="err" id="cpMsg" style="margin:4px 0"></p><div id="cpLine"></div>
@@ -319,7 +322,8 @@ function drawCheckout(sid) {
   const phone = document.getElementById('cPhone');
   phoneOnly(phone);
   f.querySelectorAll('input[name=pay]').forEach(r => r.addEventListener('change', () => {
-    document.getElementById('rWrap').hidden = f.pay.value !== 'transfer';
+    const up = f.pay.value === 'transfer';
+    document.getElementById('rWrap').hidden = !up; document.getElementById('cReceipt').required = up;
   }));
   const rIn = document.getElementById('cReceipt');
   rIn.addEventListener('change', () => {
@@ -355,7 +359,9 @@ const orderNo = () => {
 
 async function submitOrder(sid, f) {
   const err = document.getElementById('coErr'), btn = document.getElementById('coBtn');
-  const name = f.cName.value.trim(), ph = f.cPhone.value.replace(/\D/g, ''), pay = f.pay.value;
+  const name = f.cName.value.trim(), ph = f.cPhone.value.replace(/\D/g, '');
+  // إرسال الإيصال في انستجرام بس لو البائعة مفعلته لمحلها
+  const pay = f.pay.value === 'instagram' && conf(sid).igReceipt === true ? 'instagram' : 'transfer';
   const file = f.cReceipt.files[0];
   const email = f.cEmail.value.trim();
   if (!name) return err.textContent = 'اكتب اسمك';
