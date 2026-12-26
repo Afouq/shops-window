@@ -139,6 +139,22 @@ form input[type=text],form input[type=tel],form input[type=email],form input[typ
 .card.off{opacity:.55}
 .card.off button{background:var(--line);color:var(--soft);border-color:var(--line);cursor:not-allowed}
 @media print{nav,header,main,#how,footer,.dh button,.acts,.noprint{display:none!important}dialog{position:static;border:0;width:100%}dialog::backdrop{display:none}}
+/* الجوال: أحجام أصغر شوي */
+@media(max-width:600px){
+  body{font-size:15px}
+  .band{padding-block:20px;padding-inline:12px}
+  h2{font-size:26px}
+  .shophero img{width:min(130px,36vw)}
+  .shophero h1{font-size:30px}
+  .card{border-radius:14px}
+  .card h3{font-size:16px}
+  button,a.ig{font-size:14px}
+  .body button{min-height:38px;font-size:14px}
+  input,select,textarea{font-size:15px!important}
+  dialog{width:96vw}
+  .pay label{padding:8px 10px}
+  .box{padding:10px}
+}
 </style>
 </head>
 <body>
@@ -193,6 +209,6 @@ form input[type=text],form input[type=tel],form input[type=email],form input[typ
   <div class="dx" id="cartBody"></div>
 </dialog>
 
-<script type="module" src="js/store.js?v=50"></script>
+<script type="module" src="js/store.js?v=51"></script>
 </body>
 </html>

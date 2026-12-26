@@ -67,6 +67,26 @@ button.del:hover,button.del:focus-visible{background:#a3261f;color:#fff}
 .kc{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .kc b{font-size:18px}
 .kc .off{color:var(--soft);text-decoration:line-through}
+/* الجوال: أحجام أصغر */
+@media(max-width:600px){
+  body{font-size:14px}
+  nav div{gap:6px;padding:8px 10px}
+  nav b{font-size:20px}
+  nav b img{width:28px;height:28px}
+  nav a.home,button{min-height:34px;padding:0 12px;font-size:13px}
+  #who{font-size:12px}
+  main{padding:12px 10px 40px}
+  h1{font-size:26px}h2{font-size:21px;margin:18px 0 8px}
+  section,.panel{padding:12px;border-radius:14px;margin-bottom:12px}
+  label{font-size:13px;margin:8px 0 3px}
+  input[type=email],input[type=password],input[type=text],input[type=number],select,textarea{min-height:38px;font-size:14px!important;padding:6px 10px!important;border-radius:10px!important}
+  .tabs{gap:6px}
+  .sw{font-size:13px;gap:6px;margin:3px 8px 3px 0}
+  .sw input{width:18px;height:18px}
+  .prod h3{font-size:16px}
+  .stat b{font-size:18px}
+  button.del{min-height:32px;font-size:13px;padding:0 10px}
+}
 </style>
 </head>
 <body>
@@ -212,6 +232,6 @@ button.del:hover,button.del:focus-visible{background:#a3261f;color:#fff}
   </div>
 </main>
 <dialog id="big"><img id="bigImg" alt="إيصال الدفع"><div class="row" style="padding:10px"><button type="button" id="bigClose">إغلاق</button></div></dialog>
-<script type="module" src="js/seller.js?v=50"></script>
+<script type="module" src="js/seller.js?v=51"></script>
 </body>
 </html>
