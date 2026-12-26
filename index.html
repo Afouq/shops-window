@@ -143,13 +143,26 @@ form input[type=text],form input[type=tel],form input[type=email],form input[typ
 @media(max-width:600px){
   body{font-size:15px}
   .band{padding-block:20px;padding-inline:12px}
-  h2{font-size:26px}
+  h2{font-size:24px}
   .shophero img{width:min(130px,36vw)}
   .shophero h1{font-size:30px}
   .card{border-radius:14px}
   .card h3{font-size:16px}
   button,a.ig{font-size:14px}
-  .body button{min-height:38px;font-size:14px}
+  .body button{min-height:36px;font-size:13px;border-radius:10px}
+  /* طبقين في كل سطر في الجوال */
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pic:has(img){padding:10px 0}
+  .pic img{width:80%;border-width:3px}
+  .body{padding:8px 10px 10px;gap:4px;font-size:13px}
+  .card h3{font-size:15px;margin:0}
+  .opts label{min-height:32px;padding:2px 8px;font-size:12px;gap:4px}
+  .opts input{width:15px;height:15px}
+  .opts b,.has,.stock{font-size:12px}
+  .shophead{gap:8px;margin-bottom:12px;align-items:center}
+  .ig{min-height:34px;padding:6px 12px;font-size:13px}
+  #cartBtn{min-height:34px;padding:4px 12px;font-size:13px}
+  nav a.brand{font-size:21px}
   input,select,textarea{font-size:15px!important}
   dialog{width:96vw}
   .pay label{padding:8px 10px}
@@ -209,6 +222,6 @@ form input[type=text],form input[type=tel],form input[type=email],form input[typ
   <div class="dx" id="cartBody"></div>
 </dialog>
 
-<script type="module" src="js/store.js?v=51"></script>
+<script type="module" src="js/store.js?v=52"></script>
 </body>
 </html>
