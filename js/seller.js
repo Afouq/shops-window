@@ -99,6 +99,8 @@ function openShop(sid) {
     $('seGet').checked = !mute.includes((v.email || '').toLowerCase());
     $('seMore').innerHTML = ''; savedExtra.forEach(e => addEmailBox(e, !mute.includes(e)));
     $('seHint').textContent = sid === 'collab' ? 'اللي عليه صح «توصله الطلبات» يوصله إيميل بكل طلب تعاون جديد.' : 'كل إيميل هنا يقدر يدخل لوحة هذا المحل (بيانات المحل والمنيو والطلبات). واللي عليه صح «توصله الطلبات» يوصله إيميل بكل طلب جديد.';
+    $('sDel').checked = v.delivery === true; $('delWrap').hidden = !$('sDel').checked; $('sFee').value = v.delivery === true ? (v.deliveryFee ?? 0) : ''; $('sDelNote').value = v.deliveryNote || '';
+    $('sDel').onchange = () => { $('delWrap').hidden = !$('sDel').checked; };
     $('sIg').checked = v.igReceipt === true; $('igWrap').hidden = sid === 'collab';
     $('sName').value = v.name || s.name; $('sHandle').value = v.handle || s.handle || ''; $('sAbout').value = typeof v.about === 'string' ? v.about : (s.about || ''); $('sBio').value = (Array.isArray(v.bio) ? v.bio : (s.bio || [])).join('\n');
     $('emailWarn').hidden = validEmail(v.email);
@@ -180,9 +182,11 @@ function openShop(sid) {
     const name = $('sName').value.trim().slice(0, 40), handle = $('sHandle').value.trim().replace(/^@/, '').slice(0, 30), about = $('sAbout').value.trim().slice(0, 100);
     const bio = $('sBio').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 4).map(x => x.slice(0, 80));
     if (!name) return $('smsg').textContent = 'اكتبي اسم المحل.';
+    const delivery = $('sDel').checked, deliveryFee = Math.round((Number($('sFee').value) || 0) * 1000) / 1000, deliveryNote = $('sDelNote').value.trim().slice(0, 100);
+    if (delivery && !(deliveryFee >= 0 && deliveryFee <= 50)) return $('smsg').textContent = 'رسوم التوصيل لازم تكون من 0 إلى 50 ريال.';
     if (handle && !/^[A-Za-z0-9._]+$/.test(handle)) return $('smsg').textContent = 'حساب انستجرام فيه حروف إنجليزية وأرقام ونقطة و _ بس.';
     try {
-      await F.setDoc(F.doc(db, 'shops', sid), { email, transfer, logo: logoData, c1: $('sc1').value, c2: $('sc2').value, c3: $('sc3').value, name, handle, about, bio, emails: extra, mute, igReceipt: sid !== 'collab' && $('sIg').checked && !!(handle || s.handle) }, { merge: true });
+      await F.setDoc(F.doc(db, 'shops', sid), { email, transfer, logo: logoData, c1: $('sc1').value, c2: $('sc2').value, c3: $('sc3').value, name, handle, about, bio, emails: extra, mute, delivery, deliveryFee: delivery ? deliveryFee : 0, deliveryNote, igReceipt: sid !== 'collab' && $('sIg').checked && !!(handle || s.handle) }, { merge: true });
       const note = sid === 'collab' ? '' : await syncAccess(sid, savedExtra, extra);
       $('smsg').textContent = 'انحفظ ✓' + note;
     }
@@ -452,6 +456,7 @@ function openShop(sid) {
       ${esc(o.name)} · <a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a>${o.email ? ` · <span dir="ltr">${esc(o.email)}</span>` : ''}
       <ul>${(o.items || []).map(x => `<li>${x.q} × ${esc(x.name)}${x.vt ? ' (' + esc(x.vt) + ')' : ''}${x.opts?.length ? ' [' + esc(x.opts.join(' / ')) + ']' : ''} = ${omr(x.p * x.q)}</li>`).join('')}</ul>
       ${o.coupon ? `<small>كود الخصم <b dir="ltr">${esc(o.coupon)}</b>: −${omr(o.discount)} (قبل الخصم ${omr(o.subtotal)})</small><br>` : ''}
+      ${o.fulfil === 'delivery' ? `<small><b>توصيل</b> (${omr(o.deliveryFee || 0)}): ${esc(o.address || '')}</small><br>` : o.fulfil === 'pickup' ? '<small>استلام من البيت</small><br>' : ''}
       <b>المجموع: ${omr(o.total)}</b> · ${o.pay === 'transfer' ? 'الإيصال مرفوع' : 'الإيصال في انستجرام'}
       <div class="row" style="margin-top:6px;align-items:center;gap:8px"><label for="st-${esc(o.id)}">حالة الطلب</label><select id="st-${esc(o.id)}" data-status="${esc(o.id)}" data-shop="${esc(o.shop)}" data-no="${esc(o.no)}" data-phone="${esc(o.phone)}">${Object.entries(STATUSES).map(([k, v]) => `<option value="${k}" ${(o.status || 'new') === k ? 'selected' : ''}>${v}</option>`).join('')}</select><span>يكون جاهز الساعة</span>${tpick(`data-ready="${esc(o.id)}" id="rd-${esc(o.id)}"`, o.ready)}<span class="msg" data-smsg="${esc(o.id)}"></span></div>
       ${o.receipt ? `<img src="${o.receipt}" alt="إيصال الدفع" data-big="1">` : ''}

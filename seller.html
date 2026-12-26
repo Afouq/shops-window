@@ -99,6 +99,8 @@ button.del:hover,button.del:focus-visible{background:#a3261f;color:#fff}
         <label for="sName">اسم المحل</label><input type="text" id="sName" maxlength="40" required>
         <label for="sHandle">حساب انستجرام (بدون @)</label><input type="text" id="sHandle" maxlength="30" dir="ltr" placeholder="ruds_fork">
         <label for="sAbout">وصف قصير (يطلع في الصفحة الرئيسية)</label><input type="text" id="sAbout" maxlength="100">
+        <p><label class="sw"><input type="checkbox" id="sDel">فيه توصيل (لو ما فيه، الاستلام من البيت بس)</label></p>
+        <div id="delWrap" hidden><label for="sFee">رسوم التوصيل بالريال (0 يعني مجاني)</label><input type="number" id="sFee" min="0" max="50" step="0.001" dir="ltr"><label for="sDelNote">ملاحظة التوصيل (اختياري، مثل: داخل مسقط بس)</label><input type="text" id="sDelNote" maxlength="100"></div>
         <p id="igWrap"><label class="sw"><input type="checkbox" id="sIg">الزبون يقدر يرسل الإيصال لحساب المحل في انستجرام بدل ما يرفعه في الموقع</label><br><small>لازم يكون حساب انستجرام مكتوب فوق.</small></p>
         <label for="sBio">الكلام تحت الاسم في صفحة المحل (كل سطر لحاله، لين 4 سطور)</label><textarea id="sBio" rows="4" maxlength="340" style="width:100%;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;font:16px Tajawal,sans-serif;background:var(--card);color:var(--ink)"></textarea>
         <label for="se">إيميل المحل</label><input type="email" id="se" required><label class="sw"><input type="checkbox" id="seGet" checked>توصله الطلبات</label>
@@ -210,6 +212,6 @@ button.del:hover,button.del:focus-visible{background:#a3261f;color:#fff}
   </div>
 </main>
 <dialog id="big"><img id="bigImg" alt="إيصال الدفع"><div class="row" style="padding:10px"><button type="button" id="bigClose">إغلاق</button></div></dialog>
-<script type="module" src="js/seller.js?v=49"></script>
+<script type="module" src="js/seller.js?v=50"></script>
 </body>
 </html>

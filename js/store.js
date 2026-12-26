@@ -86,6 +86,9 @@ function vacOf(sid) {
   return { to: i.vacTo, msg: i.vacMsg || '' };
 }
 const dayText = ymd => new Date(ymd + 'T12:00:00+04:00').toLocaleDateString('ar-OM', { weekday: 'long', day: 'numeric', month: 'long' });
+// التوصيل: البائعة تحدد في لوحتها إذا فيه توصيل وكم رسومه، أو الاستلام من البيت بس
+const fulfilOf = sid => { const c = conf(sid), fee = Number(c.deliveryFee); return { known: typeof c.delivery === 'boolean', del: c.delivery === true, fee: fee >= 0 && fee <= 50 ? Math.round(fee * 1000) / 1000 : 0, note: typeof c.deliveryNote === 'string' ? c.deliveryNote : '' }; };
+const fulfilNote = sid => { const f = fulfilOf(sid); return !f.known ? '' : `<p class="ful">${f.del ? `التوصيل متوفر${f.fee ? `، رسومه ${omr(f.fee)}` : ' مجانًا'}${f.note ? ` (${esc(f.note)})` : ''}، أو الاستلام من البيت.` : 'الاستلام من البيت بس، ما فيه توصيل.'}</p>`; };
 const vacNote = sid => { const v = vacOf(sid); return v ? `<div class="vac" role="status"><b>المطبخ في إجازة مؤقتة، ويرجع يستقبل الطلبات يوم ${esc(dayText(v.to))}.</b>${v.msg ? `<br>${esc(v.msg)}` : ''}</div>` : ''; };
 
 // حالة المنتج من لوحة البائع
@@ -151,7 +154,7 @@ function applyTheme() {
   ['c1', 'c2', 'c3'].forEach(k => r.setProperty('--' + k, isHex(i[k]) ? i[k] : (t[k] || '')));
 }
 applyTheme();
-const shopHero = s => `<header class="band shophero"><div class="wrap">${logoOf(s) ? `<img src="${esc(logoOf(s))}" alt="شعار ${esc(s.name)}">` : ''}<h1><bdi>${esc(s.name)}</bdi></h1>${s.handle ? `<div class="handle" dir="ltr">@${esc(s.handle)}</div>` : ''}${(s.bio || []).map(b => `<p>${esc(b)}</p>`).join('')}${vacNote(s.id)}${s.url ? `<a class="ig" href="${s.url}" target="_blank" rel="noopener">حساب المحل في انستجرام</a>` : ''}</div></header>`;
+const shopHero = s => `<header class="band shophero"><div class="wrap">${logoOf(s) ? `<img src="${esc(logoOf(s))}" alt="شعار ${esc(s.name)}">` : ''}<h1><bdi>${esc(s.name)}</bdi></h1>${s.handle ? `<div class="handle" dir="ltr">@${esc(s.handle)}</div>` : ''}${(s.bio || []).map(b => `<p>${esc(b)}</p>`).join('')}${fulfilNote(s.id)}${vacNote(s.id)}${s.url ? `<a class="ig" href="${s.url}" target="_blank" rel="noopener">حساب المحل في انستجرام</a>` : ''}</div></header>`;
 function render() { renderInner(); paintStars(); loadStars(); }
 function renderInner() {
   const cl = document.getElementById('collabLink'); if (cl) cl.hidden = !(collabOn && productsOf(shops.find(s => s.collab)).length);
@@ -159,7 +162,7 @@ function renderInner() {
   if (only) { const s = shops.find(x => x.id === only); document.getElementById('shops').innerHTML = shopHero(s) + `<section class="band shop" id="${s.id}"><div class="wrap"><div class="grid">${productsOf(s).map(p => card(s, p)).join('')}</div></div></section>`; count(); return; }
   document.getElementById('shops').innerHTML = shops.filter(s => !s.hidden && (!s.collab || (collabOn && productsOf(s).length))).map(s => `
   <section class="band shop" id="${s.id}"><div class="wrap">
-    <div class="shophead"><div>${logoOf(s) ? `<img class="logo" src="${esc(logoOf(s))}" alt="شعار ${esc(s.name)}">` : ''}<h2><bdi>${esc(s.name)}</bdi></h2>${s.handle ? `<div class="handle">@${esc(s.handle)}</div>` : ''}${s.about ? `<p class="about">${esc(s.about)}</p>` : ''}${vacNote(s.id)}</div>
+    <div class="shophead"><div>${logoOf(s) ? `<img class="logo" src="${esc(logoOf(s))}" alt="شعار ${esc(s.name)}">` : ''}<h2><bdi>${esc(s.name)}</bdi></h2>${s.handle ? `<div class="handle">@${esc(s.handle)}</div>` : ''}${s.about ? `<p class="about">${esc(s.about)}</p>` : ''}${fulfilNote(s.id)}${vacNote(s.id)}</div>
     ${s.collab ? '' : `<a class="ig" href="?shop=${s.id}">صفحة المحل</a>`}${s.url ? `<a class="ig" href="${s.url}" target="_blank" rel="noopener">حساب المحل في انستجرام</a>` : ''}</div>
     <div class="grid">${productsOf(s).map(p => card(s, p)).join('')}</div>
   </div></section>`).join('');
@@ -239,10 +242,13 @@ function couponProblem(c, sid, sub) {
 }
 function paintCoupon(sid) {
   const l = cart.filter(x => x.sid === sid), sub = r3(total(l)), d = discountOf(sub, coupon), amt = document.getElementById('payAmt');
-  if (amt) amt.textContent = omr(r3(sub - d));
+  const fee = feeNow(sid);
+  if (amt) amt.textContent = omr(r3(sub - d + fee)) + (fee ? ` (فيها التوصيل ${omr(fee)})` : '');
   const box = document.getElementById('cpLine');
   if (box) box.innerHTML = coupon ? `الكود <b dir="ltr">${esc(coupon.code)}</b>: خصم ${omr(d)} · المجموع بعد الخصم <b>${omr(r3(sub - d))}</b> <button type="button" class="alt" data-uncoupon="${sid}" style="min-height:32px;padding:0 10px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:700 13px Tajawal,sans-serif;cursor:pointer">شيل الكود</button>` : '';
 }
+// رسوم التوصيل لو الزبون اختار التوصيل
+function feeNow(sid) { const f = document.getElementById('co'), fu = fulfilOf(sid); return f && f.ful && f.ful.value === 'delivery' && fu.del ? fu.fee : 0; }
 async function applyCoupon(sid) {
   const msg = document.getElementById('cpMsg'), code = cleanCode(document.getElementById('cCode').value);
   document.getElementById('cCode').value = code;
@@ -299,6 +305,12 @@ function drawCheckout(sid) {
     <input type="email" id="cEmail" autocomplete="email" required maxlength="100" dir="ltr" value="${esc(user?.email || '')}" ${user ? 'readonly' : ''}>
     <label class="f" for="cPhone">رقم الهاتف</label>
     <div class="tel"><span>+968</span><input type="tel" id="cPhone" inputmode="numeric" maxlength="8" minlength="8" pattern="[0-9]{8}" placeholder="9XXXXXXX" required autocomplete="tel-national" value="${esc((profile?.phone || '').replace('+968', ''))}"></div>
+    ${(() => { const fu = fulfilOf(sid); return fu.del ? `<label class="f">طريقة الاستلام</label>
+    <div class="pay">
+      <label><input type="radio" name="ful" value="pickup" checked><span>أستلم من البيت</span></label>
+      <label><input type="radio" name="ful" value="delivery"><span>توصيل${fu.fee ? ` (+${omr(fu.fee)})` : ' (مجاني)'}${fu.note ? ` · ${esc(fu.note)}` : ''}</span></label>
+    </div>
+    <div id="addrWrap" hidden><label class="f" for="cAddr">عنوان التوصيل (المنطقة والشارع ورقم البيت)</label><textarea id="cAddr" rows="2" maxlength="200" style="width:100%;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;font:16px Tajawal,sans-serif;background:var(--card);color:var(--ink)"></textarea></div>` : fu.known ? `<label class="f">طريقة الاستلام</label><div class="box">الاستلام من البيت بس.</div>` : ''; })()}
     <label class="f">طريقة الدفع</label>
     ${conf(sid).igReceipt === true && shops.find(x => x.id === sid)?.url ? `<div class="pay">
       <label><input type="radio" name="pay" value="transfer" checked><span>تحويل على رقم المحل وأرفع صورة الإيصال هنا</span></label>
@@ -321,6 +333,9 @@ function drawCheckout(sid) {
   f.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { document.getElementById('acct').hidden = f.mode.value !== 'account'; }));
   const phone = document.getElementById('cPhone');
   phoneOnly(phone);
+  f.querySelectorAll('input[name=ful]').forEach(r => r.addEventListener('change', () => {
+    document.getElementById('addrWrap').hidden = f.ful.value !== 'delivery'; paintCoupon(sid);
+  }));
   f.querySelectorAll('input[name=pay]').forEach(r => r.addEventListener('change', () => {
     const up = f.pay.value === 'transfer';
     document.getElementById('rWrap').hidden = !up; document.getElementById('cReceipt').required = up;
@@ -367,6 +382,8 @@ async function submitOrder(sid, f) {
   if (!name) return err.textContent = 'اكتب اسمك';
   if (!validEmail(email)) return err.textContent = 'اكتب إيميل صحيح';
   if (!/^\d{8}$/.test(ph)) return err.textContent = 'رقم الهاتف لازم 8 أرقام';
+  const fu = fulfilOf(sid), delivery = fu.del && f.ful && f.ful.value === 'delivery', addr = delivery ? f.cAddr.value.trim().slice(0, 200) : '';
+  if (delivery && addr.length < 5) return err.textContent = 'اكتب عنوان التوصيل';
   if (pay === 'transfer' && !file) return err.textContent = 'ارفع صورة إيصال الدفع';
   if (pay === 'transfer' && !db) return err.textContent = 'لحظة، الموقع للحين يتحمّل. جرب بعد ثواني.';
   err.textContent = ''; btn.disabled = true; btn.textContent = 'جاري الإرسال...';
@@ -375,7 +392,8 @@ async function submitOrder(sid, f) {
     no: orderNo(), shop: sid, name, email, phone: '+968' + ph, pay,
     items: l.map(x => ({ pid: x.pid, name: x.name, vt: x.vt, opts: x.opts, q: x.q, p: x.p })),
     pids: [...new Set(l.map(x => x.pid))],
-    total: Math.round(total(l) * 1000) / 1000, status: 'new'
+    total: Math.round(total(l) * 1000) / 1000, status: 'new',
+    fulfil: delivery ? 'delivery' : 'pickup', ...(delivery ? { address: addr, deliveryFee: fu.fee } : {})
   };
   if (user && db) order.uid = user.uid;
   try {
@@ -411,6 +429,7 @@ async function submitOrder(sid, f) {
           Object.assign(order, { coupon: coupon.code, subtotal: sub, discount: disc, total: r3(sub - disc) });
           ups.push([kRef, { used: (k.used || 0) + 1 }]);
         }
+        if (order.deliveryFee) order.total = r3(order.total + order.deliveryFee);
         ups.forEach(([r, v]) => t.update(r, v));
         // رقم طلب تسلسلي لكل محل: C-0001، R-0001، T-0001 للتعاون، والمتاجر الجديدة بالحروف اللي اختارتها المسؤولة
         const n = (cSnap.exists() ? cSnap.data().n : 0) + 1;
@@ -439,6 +458,7 @@ function invoiceText(o, when) {
   return `فاتورة ${SITE}\nرقم الطلب: ${o.no}\nالتاريخ: ${when.toLocaleString('ar-OM')}\nالمحل: ${s.name}\nالاسم: ${o.name}\nالإيميل: ${o.email}\nالهاتف: ${o.phone}\n` +
     o.items.map(x => '- ' + line(x)).join('\n') +
     (o.coupon ? `\nقبل الخصم: ${omr(o.subtotal)}\nكود الخصم ${o.coupon}: -${omr(o.discount)}` : '') +
+    (o.fulfil === 'delivery' ? `\nتوصيل: ${omr(o.deliveryFee || 0)}\nالعنوان: ${o.address}` : o.fulfil === 'pickup' ? '\nالاستلام: من البيت' : '') +
     `\nالمجموع: ${omr(o.total)}\nالدفع: ${o.pay === 'transfer' ? 'تحويل، الإيصال مرفوع في الموقع' : 'تحويل، الإيصال يرسل في انستجرام'}`;
 }
 
@@ -481,6 +501,8 @@ async function saveInvoiceImage(o, when) {
     });
     rows.push({ line: true, gap: 18 });
     if (o.coupon) { add(`قبل الخصم: ${omr(o.subtotal)}`, `400 24px ${F}`, '#3b2219', 4); add(`كود الخصم ${o.coupon}: −${omr(o.discount)}`, `400 24px ${F}`, '#3b2219', 10); }
+    if (o.fulfil === 'delivery') { add(`توصيل: ${omr(o.deliveryFee || 0)}`, `400 24px ${F}`, '#3b2219', 4); add(`العنوان: ${o.address}`, `400 24px ${F}`, '#3b2219', 10); }
+    else if (o.fulfil === 'pickup') add('الاستلام: من البيت', `400 24px ${F}`, '#3b2219', 10);
     add(`المجموع: ${omr(o.total)}`, `700 32px ${F}`, '#4a2c21', 10);
     add(o.pay === 'transfer' ? 'الدفع: تحويل، والإيصال وصل للمحل.' : 'الدفع: تحويل، والإيصال يرسل للمحل في انستجرام.', `400 24px ${F}`, '#3b2219', 10);
     const lh = r => r.line ? 2 : parseInt(r.font.match(/(\d+)px/)[1]) * 1.35;
@@ -519,7 +541,7 @@ function showInvoice(o, when) {
     <table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th></tr></thead><tbody>
     ${o.items.map(x => `<tr><td>${esc(x.name)}${x.vt ? ' (' + esc(x.vt) + ')' : ''}${x.opts.length ? '<br><small>' + esc(x.opts.join(' / ')) + '</small>' : ''}</td><td>${x.q}</td><td>${omr(x.p * x.q)}</td></tr>`).join('')}
     </tbody></table>
-    ${o.coupon ? `<p>قبل الخصم: ${omr(o.subtotal)}<br>كود الخصم <b dir="ltr">${esc(o.coupon)}</b>: −${omr(o.discount)}</p>` : ''}<p><b>المجموع: ${omr(o.total)}</b></p>
+    ${o.coupon ? `<p>قبل الخصم: ${omr(o.subtotal)}<br>كود الخصم <b dir="ltr">${esc(o.coupon)}</b>: −${omr(o.discount)}</p>` : ''}${o.fulfil === 'delivery' ? `<p>توصيل: ${omr(o.deliveryFee || 0)}<br>العنوان: ${esc(o.address)}</p>` : o.fulfil === 'pickup' ? '<p>الاستلام: من البيت</p>' : ''}<p><b>المجموع: ${omr(o.total)}</b></p>
     <p>${o.pay === 'transfer' ? 'الدفع: تحويل، والإيصال وصل للمحل.' : 'الدفع: تحويل. ارسل صورة الإيصال وهذي الفاتورة للمحل في انستجرام.'}</p>
     <div class="acts noprint">
       <button type="button" id="invImg">نزّل الفاتورة كصورة</button>

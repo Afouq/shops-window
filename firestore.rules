@@ -27,7 +27,7 @@ service cloud.firestore {
     }
     // بيانات المحل المسموحة
     function shopFields(d) {
-      return d.keys().hasOnly(['email', 'transfer', 'logo', 'c1', 'c2', 'c3', 'vac', 'vacFrom', 'vacTo', 'vacMsg', 'vacFromTs', 'vacToTs', 'name', 'handle', 'about', 'bio', 'emails', 'mute', 'igReceipt', 'custom', 'prefix', 'hidden', 'created'])
+      return d.keys().hasOnly(['email', 'transfer', 'logo', 'c1', 'c2', 'c3', 'vac', 'vacFrom', 'vacTo', 'vacMsg', 'vacFromTs', 'vacToTs', 'name', 'handle', 'about', 'bio', 'emails', 'mute', 'igReceipt', 'delivery', 'deliveryFee', 'deliveryNote', 'custom', 'prefix', 'hidden', 'created'])
         && (!('emails' in d) || (d.emails is list && d.emails.size() <= 4))
         && (!('mute' in d) || (d.mute is list && d.mute.size() <= 5))
         && (!('name' in d) || (d.name is string && d.name.size() <= 40))
@@ -36,6 +36,9 @@ service cloud.firestore {
         && (!('bio' in d) || (d.bio is list && d.bio.size() <= 4))
         && (!('hidden' in d) || d.hidden is bool)
         && (!('igReceipt' in d) || d.igReceipt is bool)
+        && (!('delivery' in d) || d.delivery is bool)
+        && (!('deliveryFee' in d) || (d.deliveryFee is number && d.deliveryFee >= 0 && d.deliveryFee <= 50))
+        && (!('deliveryNote' in d) || (d.deliveryNote is string && d.deliveryNote.size() <= 100))
         && (!('vac' in d) || d.vac is bool)
         && (!('vacMsg' in d) || (d.vacMsg is string && d.vacMsg.size() <= 200))
         && (!('vacFrom' in d) || (d.vacFrom is string && d.vacFrom.size() <= 10))
@@ -63,6 +66,16 @@ service cloud.firestore {
     function igReceiptOn(shop) {
       let p = /databases/$(database)/documents/shops/$(shop);
       return exists(p) && get(p).data.get('igReceipt', false) == true;
+    }
+    // الاستلام من البيت، أو التوصيل لو البائعة مفعلته وبنفس الرسوم اللي حطتها
+    function fulfilOk(o) {
+      let p = /databases/$(database)/documents/shops/$(o.shop);
+      return !('fulfil' in o)
+        || (o.fulfil == 'pickup' && !('address' in o) && !('deliveryFee' in o))
+        || (o.fulfil == 'delivery' && exists(p) && get(p).data.get('delivery', false) == true
+            && o.deliveryFee is number && o.deliveryFee == get(p).data.get('deliveryFee', 0)
+            && o.address is string && o.address.size() >= 5 && o.address.size() <= 200
+            && o.total is number && o.total >= o.deliveryFee);
     }
     // كود الخصم صالح الحين؟
     function couponOk(c) {
@@ -192,7 +205,8 @@ service cloud.firestore {
     // الطلبات: أي زبون ينشئ طلب، والبائع يشوف طلبات محله، وبائعين المحلين الأصليين يشوفون طلبات التعاون
     match /orders/{id} {
       allow create: if
-        request.resource.data.keys().hasOnly(['no','shop','name','email','phone','pay','items','pids','total','status','receipt','createdAt','uid','coupon','discount','subtotal'])
+        request.resource.data.keys().hasOnly(['no','shop','name','email','phone','pay','items','pids','total','status','receipt','createdAt','uid','coupon','discount','subtotal','fulfil','address','deliveryFee'])
+        && fulfilOk(request.resource.data)
         && (!('coupon' in request.resource.data) || couponUsed(request.resource.data))
         && (!('pids' in request.resource.data) || (request.resource.data.pids is list && request.resource.data.pids.size() <= 40))
         && (!('uid' in request.resource.data) || (signedIn() && request.resource.data.uid == request.auth.uid))
